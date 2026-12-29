@@ -1,0 +1,7 @@
+{
+  "name": "no-look-hoops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A basketball game that teaches children aged 8 to 10 to type without looking",
+  "scripts": { "test": "node --test" }
+}

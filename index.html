@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No-Look Hoops</title>
+<meta name="claude:search" content="A basketball touch-typing game for children aged 8 to 10. The player enters a name, picks a player and types commentators' calls to dribble, pass, shoot threes and dunk, seen from behind the player on a bright court. An on-screen keyboard shows which finger to use, and a no-look mode hides it. Also: typing tutor, keyboard practice, learn to type without looking.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="menu">
+<main>
+  <section id="stage" aria-label="Basketball court">
+    <canvas id="court" role="img" aria-label="Your player, seen from behind, facing the hoop and five players from the other team"></canvas>
+    <dl id="hud" hidden>
+      <div><dt id="quarterName">Warm-up</dt><dd id="possession">1 of 3</dd></div>
+      <div><dt>Points</dt><dd id="points">0</dd></div>
+      <div><dt>Streak</dt><dd id="streak">0</dd></div>
+    </dl>
+    <button id="sound" type="button">Sound on</button>
+    <p id="shout" role="status"></p>
+  </section>
+
+  <form id="menu" class="panel" autocomplete="off">
+    <h1>No-Look Hoops</h1>
+    <div class="row">
+      <label class="field" for="name">Your name
+        <input id="name" type="text" maxlength="12" placeholder="Type your name" spellcheck="false">
+      </label>
+      <fieldset class="field pick">
+        <legend>Your player (you can skip this)</legend>
+        <label><input type="radio" name="gender" value="girl"><span>Girl</span></label>
+        <label><input type="radio" name="gender" value="boy"><span>Boy</span></label>
+        <label><input type="radio" name="gender" value=""><span>Skip</span></label>
+      </fieldset>
+      <fieldset class="field pick">
+        <legend>Keyboard guide</legend>
+        <label><input type="radio" name="guide" value="show"><span>Show keys</span></label>
+        <label><input type="radio" name="guide" value="hide"><span>No-look</span></label>
+      </fieldset>
+    </div>
+    <fieldset class="field">
+      <legend>Pick a quarter</legend>
+      <div id="quarters"></div>
+    </fieldset>
+    <button class="go" type="submit">Play ball</button>
+  </form>
+
+  <section id="play" class="panel" hidden>
+    <p id="call" aria-live="polite"></p>
+    <p id="caps" hidden>Caps Lock is on. Press it once to turn it off.</p>
+    <div id="guide">
+      <svg id="handL" class="hand" viewBox="0 0 88 100" aria-hidden="true"></svg>
+      <div>
+        <div id="keys" aria-hidden="true"></div>
+        <p id="tip"></p>
+      </div>
+      <svg id="handR" class="hand" viewBox="0 0 88 100" aria-hidden="true"></svg>
+    </div>
+    <button id="quit" class="quiet" type="button">Leave game (Esc)</button>
+  </section>
+
+  <section id="result" class="panel" hidden>
+    <h2 id="resultTitle"></h2>
+    <p id="resultStars" role="img"></p>
+    <dl>
+      <div><dt>Points</dt><dd id="rPoints"></dd></div>
+      <div><dt>Right first time</dt><dd id="rAccuracy"></dd></div>
+      <div><dt>Words a minute</dt><dd id="rSpeed"></dd></div>
+      <div><dt>Best streak</dt><dd id="rStreak"></dd></div>
+    </dl>
+    <p id="coach"></p>
+    <div class="buttons">
+      <button id="next" class="go" type="button">Next quarter</button>
+      <button id="again" class="go alt" type="button">Play again</button>
+      <button id="change" class="quiet" type="button">Change player or quarter</button>
+    </div>
+  </section>
+</main>
+<script src="js/phrases.js"></script>
+<script src="js/typing.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
