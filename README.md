@@ -10,8 +10,9 @@ Open `index.html` in a browser on a computer with a keyboard. There is nothing t
 
 1. Type a name. It goes on the back of the jersey and into the calls from the 3rd quarter on.
 2. Choose a girl or boy player, or skip it.
-3. Pick a quarter and press **Play ball**.
-4. Find the bumps on F and J, and press both to tip off.
+3. Pick a look: arena, club badge or street court.
+4. Pick a quarter and press **Play ball**.
+5. Find the bumps on F and J, and press both to tip off.
 
 ## How it teaches
 
@@ -29,6 +30,16 @@ Open `index.html` in a browser on a computer with a keyboard. There is nothing t
 - **Coaching.** After each quarter the game names up to three keys to practise.
 
 A tip for grown-ups: lay a light cloth over the child's hands in no-look mode.
+
+## Three looks
+
+| Look | What it is |
+| --- | --- |
+| Arena | The original design: a full arena and a keyboard guide with a color for each finger |
+| Club badge | Yellow, black and red with thick outlines, and the same keyboard guide |
+| Street court | A city court at sunset. It shows two hands and how far to reach, with no keyboard, so it suits children who know some keys |
+
+The game remembers the choice. Colors for the court are in `LOOKS` at the top of `js/scene.js`; everything else is at the end of `css/style.css`. The branch `arena-original` keeps the game as it was before the other looks were added.
 
 ## Good to know
 
@@ -48,4 +59,4 @@ All the calls are in `js/phrases.js`, with notes at the top. Run `npm test` (Nod
 | `js/sound.js` | Sound effects |
 | `js/main.js` | Menus, keyboard guide and game flow |
 
-The fonts, Lexend and Bowlby One, are under the SIL Open Font License. See `fonts/`.
+The fonts, Lexend, Bowlby One, Londrina Solid and Cabin Sketch, are under the SIL Open Font License. See `fonts/`.

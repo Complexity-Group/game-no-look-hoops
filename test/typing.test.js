@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { QUARTERS, POINTS } = require("../js/phrases.js");
-const { keyFor, cleanName, typeableName, buildGame, Session } = require("../js/typing.js");
+const { keyFor, reachFor, cleanName, typeableName, buildGame, Session } = require("../js/typing.js");
 
 test("every call uses only the keys its quarter teaches", () => {
   for (const q of QUARTERS) {
@@ -74,4 +74,12 @@ test("capitals matter only when the quarter teaches them", () => {
   const easy = new Session({ anyCase: true });
   easy.begin("a");
   assert.equal(easy.type("A", 0), "done");
+});
+
+test("the reach tells apart keys that share a finger", () => {
+  assert.deepEqual(["e", "d", "c"].map(reachFor), ["reach up", "", "reach down"]);
+  for (const cols of ["rftgvb", "yhnujm", "qaz", "wsx", "edc", "ik,", "ol."]) {
+    const said = [...cols].map(reachFor);
+    assert.equal(new Set(said).size, said.length, cols);
+  }
 });

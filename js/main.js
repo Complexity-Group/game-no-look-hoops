@@ -1,7 +1,7 @@
 /* The page: menus, the keyboard guide and the flow of a game. */
 (function () {
   const { QUARTERS, POINTS } = window.Phrases;
-  const { FINGERS, keyFor, cleanName, buildGame, Session } = window.Typing;
+  const { keyFor, reachFor, cleanName, buildGame, Session } = window.Typing;
   const POSSESSIONS = 3;
   const STORE = "no-look-hoops";
   const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@
   /* ---------- saved on this device only ---------- */
 
   function load() {
-    const base = { name: "", gender: "", guide: "show", quarter: 0, sound: true, stars: {} };
+    const base = { name: "", gender: "", guide: "show", look: "arena", quarter: 0, sound: true, stars: {} };
     try {
       return Object.assign(base, JSON.parse(localStorage.getItem(STORE)) || {});
     } catch (e) {
@@ -34,11 +34,23 @@
 
   /* ---------- menu ---------- */
 
+  const LOOKS = [["arena", "Arena"], ["badge", "Club badge"], ["street", "Street court"]];
+
+  /* The street court shows words and hands on the court itself when there is room. */
+  function applyLook() {
+    if (!LOOKS.some(([id]) => id === saved.look)) saved.look = "arena";
+    document.body.dataset.look = saved.look;
+    scene.setTheme(saved.look);
+    scene.split = saved.look === "street" && state.screen === "play" && innerWidth > 760;
+  }
+  addEventListener("resize", applyLook);
+
   function show(screen) {
     state.screen = screen;
     document.body.dataset.screen = screen;
     ["menu", "play", "result"].forEach((id) => ($(id).hidden = id !== screen));
     $("hud").hidden = screen !== "play";
+    applyLook();
   }
 
   function starText(n) {
@@ -49,6 +61,8 @@
     $("name").value = saved.name;
     document.querySelectorAll('input[name="gender"]').forEach((r) => (r.checked = r.value === saved.gender));
     document.querySelectorAll('input[name="guide"]').forEach((r) => (r.checked = r.value === saved.guide));
+    $("looks").innerHTML = LOOKS.map(([id, title]) =>
+      `<label><input type="radio" name="look" value="${id}" ${id === saved.look ? "checked" : ""}><span class="look ${id}"><i></i>${title}</span></label>`).join("");
     $("quarters").innerHTML = QUARTERS.map((q, i) => {
       const n = saved.stars[q.id] || 0;
       return `<label><input type="radio" name="quarter" value="${i}" ${i === saved.quarter ? "checked" : ""}>
@@ -66,6 +80,10 @@
     const { name, value } = e.target;
     if (name === "gender") saved.gender = value;
     if (name === "guide") saved.guide = value;
+    if (name === "look") {
+      saved.look = value;
+      applyLook();
+    }
     if (name === "quarter") saved.quarter = Number(value);
     scene.setLook({ gender: saved.gender });
     save();
@@ -142,8 +160,9 @@
       light(`.hand .${shift === "left" ? "l5" : "r5"}`);
     }
     const label = ch === " " ? "Space" : ch;
+    const reach = saved.look === "street" ? reachFor(ch) : "";
     $("tip").textContent = finger
-      ? `${label}: ${finger.name}${shift ? `, hold ${shift} Shift` : ""}`
+      ? `${label}: ${finger.name}${reach ? `, ${reach}` : ""}${shift ? `, hold ${shift} Shift` : ""}`
       : label;
   }
 

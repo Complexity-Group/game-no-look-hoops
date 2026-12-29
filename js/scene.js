@@ -4,8 +4,30 @@
  */
 (function (root) {
   const HOOP = { x: 0, y: 3.05, z: 12.6 };
-  const HOME = { shirt: "#1d4ed8", dark: "#153a9f", trim: "#ffffff" };
-  const AWAY = { shirt: "#e11d48", dark: "#a81235", trim: "#ffffff" };
+  /* The three looks. `ink` outlines everything, `chalk` breaks up the court lines. */
+  const LOOKS = {
+    arena: {
+      home: { shirt: "#1d4ed8", dark: "#153a9f", trim: "#ffffff", text: "#ffffff" },
+      away: { shirt: "#e11d48", dark: "#a81235", trim: "#ffffff", text: "#ffffff" },
+      apron: "#1d4ed8", floor: ["#efc182", "#f3c98d"], key: "#3b6ef0", line: "#ffffff",
+      pole: "#1e293b", board: "#ffffff", frame: "#e11d48", rim: "#f4511e", net: "#ffffff",
+      curtain: "#2a1238", font: "Lexend", bits: ["#ffd43b", "#ffffff", "#60a5fa", "#fb7185"],
+    },
+    badge: {
+      home: { shirt: "#c93420", dark: "#1d1d1b", trim: "#1d1d1b", text: "#fffdf6" },
+      away: { shirt: "#fffdf6", dark: "#1d1d1b", trim: "#1d1d1b", text: "#1d1d1b" },
+      apron: "#f5c02c", floor: ["#fffdf6", "#fffdf6"], key: "#c93420", line: "#1d1d1b",
+      pole: "#1d1d1b", board: "#fffdf6", frame: "#1d1d1b", rim: "#c93420", net: "#1d1d1b",
+      curtain: "#1d1d1b", font: "Londrina", ink: "#1d1d1b", bits: ["#c93420", "#1d1d1b", "#fffdf6"],
+    },
+    street: {
+      home: { shirt: "#12a3a0", dark: "#0b6f74", trim: "#f7f3e8", text: "#ffffff" },
+      away: { shirt: "#7b3fb5", dark: "#5a2a8a", trim: "#f7f3e8", text: "#ffffff" },
+      apron: "#2f3654", floor: ["#26607a", "#26607a"], key: "", line: "#f7f3e8", chalk: true,
+      pole: "#2b1a35", board: "#f7f3e8", frame: "#2b1a35", rim: "#f2683c", net: "#f7f3e8",
+      curtain: "#2b1a35", font: "Cabin Sketch", bits: ["#ffc46b", "#f7f3e8", "#12a3a0", "#f2683c"],
+    },
+  };
   const RIVALS = [
     { x: -1.7, z: 4.6, skin: "#8d5a3b", hair: "#23150f", look: "boy", no: 4 },
     { x: 1.9, z: 6.4, skin: "#f1c6a0", hair: "#a5502a", look: "girl", no: 11 },
@@ -26,6 +48,9 @@
       this.g = canvas.getContext("2d");
       this.sound = sound;
       this.look = { name: "", gender: "" };
+      this.t = LOOKS.arena;
+      this.kind = "arena";
+      this.split = false; // true puts the player at the left, leaving room for words at the right
       this.pl = { x: 0, y: 0, z: 0, turn: 0, stride: 0, speed: 0 };
       this.ball = { x: 0.5, y: 1, z: 0.2 };
       this.cam = { z: -5, x: 0 };
@@ -45,6 +70,7 @@
       this.rivals = RIVALS.map((r) => ({ ...r, hx: r.x, hz: r.z, y: 0 }));
       this.mate = { x: -4, z: 2.4, y: 0, skin: "#6f4630", hair: "#1b120e", look: "any", no: 3 };
       this.crowd = makeCrowd();
+      this.city = makeCity();
       new ResizeObserver(() => this.resize()).observe(canvas);
       this.resize();
       let last = performance.now();
@@ -69,6 +95,11 @@
 
     setLook(look) {
       Object.assign(this.look, look);
+    }
+
+    setTheme(kind) {
+      this.kind = LOOKS[kind] ? kind : "arena";
+      this.t = LOOKS[this.kind];
     }
 
     /* Back to half court. */
@@ -141,7 +172,7 @@
         this.bits.push({
           x: 0, y: 3.2, z: HOOP.z - 0.4,
           vx: (Math.random() - 0.5) * 7, vy: 2 + Math.random() * 4, vz: -Math.random() * 3,
-          c: ["#ffd43b", "#ffffff", "#60a5fa", "#fb7185"][i % 4], r: Math.random() * 6,
+          c: this.t.bits[i % this.t.bits.length], r: Math.random() * 6,
         });
       }
     }
@@ -176,7 +207,7 @@
       pl.stride += dt * (3 + pl.speed * 3.2);
 
       this.cam.z = lerp(this.cam.z, Math.min(pl.z - 5, 6.9), 1 - Math.exp(-5 * dt));
-      this.cam.x = lerp(this.cam.x, pl.x * 0.45, 1 - Math.exp(-4 * dt));
+      this.cam.x = lerp(this.cam.x, pl.x * (this.split ? 1 : 0.45), 1 - Math.exp(-4 * dt));
 
       this.rivals.forEach((r, i) => {
         const tz = clamp(Math.max(r.hz, pl.z + 1.3), 0, 13);
@@ -355,6 +386,11 @@
 
     at(x, y, z) {
       const d = Math.max(0.45, z - this.cam.z);
+      if (this.split) {
+        const s = (this.h * 1.3) / d;
+        const aside = (0.36 * this.w * 5) / (this.h * 1.3);
+        return { x: this.w * 0.64 + (x - this.cam.x - aside) * s, y: this.h * 0.4 + (2 - y) * s, s };
+      }
       const s = (this.h * 1.13) / d;
       return { x: this.w / 2 + (x - this.cam.x) * s, y: this.h * 0.44 + (2 - y) * s, s };
     }
@@ -378,17 +414,18 @@
 
     draw() {
       const { g, w, h, pl, ball } = this;
-      this.arena();
+      INK = this.t.ink || "";
+      this[this.kind]();
       this.court();
       this.hoopBack();
 
       const items = [];
-      this.rivals.forEach((r) => items.push([r.z, () => this.person(r, AWAY, true)]));
-      items.push([this.mate.z, () => this.person(this.mate, HOME, false)]);
+      this.rivals.forEach((r) => items.push([r.z, () => this.person(r, this.t.away, true)]));
+      items.push([this.mate.z, () => this.person(this.mate, this.t.home, false)]);
       items.push([HOOP.z - 0.25, () => this.rim()]);
       items.push([ball.z - (this.pose === "dribble" ? 0.3 : 0), () => this.drawBall()]);
       const shake = this.wobble * Math.sin(this.time * 50) * 0.05;
-      items.push([pl.z, () => this.person({ ...pl, x: pl.x + shake, skin: "#a86f48", hair: "#2a1912", look: this.look.gender || "any", no: 10, star: true }, HOME, Math.cos(pl.turn) < 0)]);
+      items.push([pl.z, () => this.person({ ...pl, x: pl.x + shake, skin: "#a86f48", hair: "#2a1912", look: this.look.gender || "any", no: 10, star: true }, this.t.home, Math.cos(pl.turn) < 0)]);
       items.sort((a, b) => b[0] - a[0]);
       this.shadow(ball.x, ball.z, 0.13);
       items.forEach((i) => i[1]());
@@ -404,7 +441,7 @@
       });
       if (this.curtain > 0) {
         g.globalAlpha = this.curtain;
-        g.fillStyle = "#2a1238";
+        g.fillStyle = this.t.curtain;
         g.fillRect(0, 0, w, h);
         g.globalAlpha = 1;
       }
@@ -454,20 +491,93 @@
       this.fill([[-9.4, 0, 16.2], [9.4, 0, 16.2], [9.4, 0.8, 16.2], [-9.4, 0.8, 16.2]], "#ffd43b");
     }
 
+    /* Club badge: rays behind the hoop. */
+    badge() {
+      const { g, w, h } = this;
+      g.fillStyle = "#f5c02c";
+      g.fillRect(0, 0, w, h);
+      const c = this.at(0, 3.3, 13);
+      const far = w + h;
+      g.fillStyle = "#ffd866";
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.13;
+        g.beginPath();
+        g.moveTo(c.x, c.y);
+        g.lineTo(c.x + Math.cos(a) * far, c.y + Math.sin(a) * far);
+        g.lineTo(c.x + Math.cos(a + 0.26) * far, c.y + Math.sin(a + 0.26) * far);
+        g.fill();
+      }
+    }
+
+    /* Street court: sunset, city and fence. */
+    street() {
+      const { g, w, h } = this;
+      const sky = g.createLinearGradient(0, 0, 0, h * 0.42);
+      sky.addColorStop(0, "#f2683c");
+      sky.addColorStop(1, "#ffc46b");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+      const sun = this.at(7, 6.6, 34);
+      g.fillStyle = "#ffe7a8";
+      g.beginPath();
+      g.arc(sun.x, sun.y, 2.6 * sun.s, 0, 7);
+      g.fill();
+      this.city.forEach((b) => {
+        const a = this.at(b.x, b.h, b.z);
+        const c = this.at(b.x + b.w, 0, b.z);
+        g.fillStyle = b.c;
+        g.fillRect(a.x, a.y, c.x - a.x + 1, c.y - a.y);
+        g.fillStyle = "#ffc46b";
+        b.lit.forEach(([x, y]) => {
+          const p = this.at(b.x + x, y, b.z);
+          g.fillRect(p.x, p.y, 0.34 * p.s, 0.48 * p.s);
+        });
+      });
+      this.fill([[-60, 0, 16.2], [60, 0, 16.2], [60, 0, 30], [-60, 0, 30]], "#3f2146");
+      this.fill([[-60, 0, this.cam.z + 0.5], [60, 0, this.cam.z + 0.5], [60, 0, 16.2], [-60, 0, 16.2]], "#2f3654");
+      const top = this.at(0, 3.4, 16.2);
+      const foot = this.at(0, 0, 16.2);
+      const tall = foot.y - top.y;
+      g.strokeStyle = "rgba(43,26,53,.5)";
+      g.lineWidth = Math.max(1, 0.025 * top.s);
+      g.beginPath();
+      for (let x = -26; x < 26; x += 0.55) {
+        const p = this.at(x, 0, 16.2).x;
+        g.moveTo(p, foot.y);
+        g.lineTo(p + tall, top.y);
+        g.moveTo(p, top.y);
+        g.lineTo(p + tall, foot.y);
+      }
+      g.stroke();
+      g.strokeStyle = "#2b1a35";
+      g.lineWidth = Math.max(2, 0.1 * top.s);
+      g.beginPath();
+      g.moveTo(0, top.y);
+      g.lineTo(w, top.y);
+      for (let x = -24; x <= 24; x += 4) {
+        const p = this.at(x, 0, 16.2).x;
+        g.moveTo(p, top.y);
+        g.lineTo(p, foot.y);
+      }
+      g.stroke();
+    }
+
     court() {
-      const { g } = this;
+      const { g, t } = this;
       const near = this.cam.z + 0.5;
-      this.fill([[-9.4, 0, near], [9.4, 0, near], [9.4, 0, 16.2], [-9.4, 0, 16.2]], "#1d4ed8");
+      this.fill([[-9.4, 0, near], [9.4, 0, near], [9.4, 0, 16.2], [-9.4, 0, 16.2]], t.apron);
       for (let i = 0; i < 24; i++) {
         const x = -7.6 + (i * 15.2) / 24;
-        this.fill([[x, 0, near], [x + 15.2 / 24 + 0.01, 0, near], [x + 15.2 / 24 + 0.01, 0, 14], [x, 0, 14]], i % 2 ? "#f3c98d" : "#efc182");
+        this.fill([[x, 0, near], [x + 15.2 / 24 + 0.01, 0, near], [x + 15.2 / 24 + 0.01, 0, 14], [x, 0, 14]], t.floor[i % 2]);
       }
-      this.fill([[-2.45, 0, 8.4], [2.45, 0, 8.4], [2.45, 0, 14], [-2.45, 0, 14]], "#3b6ef0");
+      if (t.key) this.fill([[-2.45, 0, 8.4], [2.45, 0, 8.4], [2.45, 0, 14], [-2.45, 0, 14]], t.key);
       const line = (pts, close) => {
         this.path(pts, close);
-        g.strokeStyle = "#ffffff";
+        g.strokeStyle = t.line;
         g.lineWidth = Math.max(1.5, this.h * 0.007);
+        g.setLineDash(t.chalk ? [46, 5, 80, 4, 20, 6] : []);
         g.stroke();
+        g.setLineDash([]);
       };
       const arc = (cx, cz, r, a, b) => {
         const pts = [];
@@ -488,36 +598,37 @@
     }
 
     hoopBack() {
-      const { g } = this;
+      const { g, t } = this;
       const pole = this.at(0, 0, 14.6);
       const top = this.at(0, 3, 14.6);
-      g.fillStyle = "#1e293b";
+      g.fillStyle = t.pole;
       g.fillRect(pole.x - 0.13 * pole.s, top.y, 0.26 * pole.s, pole.y - top.y);
       const z = 13.05;
       this.path([[0, 3.2, 14.6], [0, 3.3, z]]);
-      g.strokeStyle = "#1e293b";
+      g.strokeStyle = t.pole;
       g.lineWidth = 0.16 * pole.s;
       g.stroke();
       const a = this.at(-0.92, 3.98, z);
       const b = this.at(0.92, 2.9, z);
-      g.fillStyle = "rgba(255,255,255,.94)";
+      g.fillStyle = t.board;
       g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-      g.strokeStyle = "#e11d48";
-      g.lineWidth = 0.05 * a.s;
+      g.strokeStyle = t.frame;
+      g.lineWidth = (t.ink ? 0.08 : 0.05) * a.s;
       g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      g.strokeStyle = t.ink || t.chalk ? t.rim : t.frame;
       const c = this.at(-0.3, 3.6, z);
       const d = this.at(0.3, 3.13, z);
       g.strokeRect(c.x, c.y, d.x - c.x, d.y - c.y);
     }
 
     rim() {
-      const { g } = this;
+      const { g, t } = this;
       const p = this.at(HOOP.x, HOOP.y, HOOP.z);
       const r = 0.27 * p.s;
       const flat = r * 0.3;
       const sway = Math.sin(this.net * 14) * this.net * 0.12 * p.s;
       const long = (0.45 + 0.14 * this.net) * p.s;
-      g.strokeStyle = "rgba(255,255,255,.95)";
+      g.strokeStyle = t.net;
       g.lineWidth = Math.max(1, 0.022 * p.s);
       g.beginPath();
       for (let i = 0; i <= 6; i++) {
@@ -528,7 +639,7 @@
         g.lineTo(p.x + clamp(u - 0.5, -1, 1) * r * 0.55 + sway, p.y + long);
       }
       g.stroke();
-      g.strokeStyle = "#f4511e";
+      g.strokeStyle = t.rim;
       g.lineWidth = Math.max(2, 0.05 * p.s);
       g.beginPath();
       g.ellipse(p.x, p.y, r, flat, 0, 0, 7);
@@ -572,6 +683,13 @@
       g.arc(-r * 1.35, 0, r * 0.8, 0, 7);
       g.stroke();
       g.restore();
+      if (INK) {
+        g.strokeStyle = INK;
+        g.lineWidth = Math.max(2, 0.034 * p.s);
+        g.beginPath();
+        g.arc(p.x, p.y, r, 0, 7);
+        g.stroke();
+      }
     }
 
     /*
@@ -603,11 +721,12 @@
         const fx = s * (front ? 0.24 : 0.17);
         const knee = [s * (front ? 0.23 : 0.16), -0.46 - lift * 0.7];
         limb(g, [[s * 0.12, hip], knee, [fx, -0.1 - lift]], 0.125, o.skin);
-        limb(g, [[lerp(knee[0], fx, 0.62), -0.22 - lift], [fx, -0.1 - lift]], 0.13, "#ffffff");
+        limb(g, [[lerp(knee[0], fx, 0.62), -0.22 - lift], [fx, -0.1 - lift]], 0.13, "#ffffff", true);
         g.fillStyle = kit.shirt;
         g.beginPath();
         g.ellipse(fx + s * 0.02, -0.055 - lift, 0.105, 0.075, 0, 0, 7);
         g.fill();
+        edge(g);
         g.fillStyle = "#ffffff";
         g.fillRect(fx + s * 0.02 - 0.1, -0.03 - lift, 0.2, 0.035);
       });
@@ -652,7 +771,7 @@
         g.fillStyle = o.skin;
         g.beginPath();
         g.arc(h[0], h[1], 0.066, 0, 7);
-        g.fill();
+        if (!INK) g.fill();
       };
       const behind = o.star && this.pose === "push" && !front;
       if (behind) [[-1, L], [1, R]].forEach((a) => arm(...a));
@@ -669,6 +788,7 @@
       g.lineTo(-0.27, hip + 0.31);
       g.closePath();
       g.fill();
+      edge(g);
       g.strokeStyle = kit.trim;
       g.lineWidth = 0.025;
       g.beginPath();
@@ -698,18 +818,18 @@
       g.fillRect(0.12, chest - 0.1, 0.2, 0.8);
       g.restore();
       g.strokeStyle = kit.trim;
-      g.lineWidth = 0.022;
+      g.lineWidth = INK ? 0.034 : 0.022;
       g.stroke(shirt);
 
       // Lettering. Canvas text is unreliable below 1px, so draw it 100 times larger and shrink.
       g.save();
       g.scale(0.01, 0.01);
-      g.fillStyle = "#ffffff";
+      g.fillStyle = kit.text;
       g.textAlign = "center";
       g.textBaseline = "alphabetic";
       const name = o.star && !front ? this.look.name.toUpperCase() : "";
       if (name) {
-        g.font = "700 11px Lexend, Arial, sans-serif";
+        g.font = `700 ${this.kind === "arena" ? 11 : 14}px "${this.t.font}", Arial, sans-serif`;
         const k = Math.min(1, 40 / g.measureText(name).width);
         g.save();
         g.translate(0, chest * 100 + 16);
@@ -717,7 +837,7 @@
         g.fillText(name, 0, 0);
         g.restore();
       }
-      g.font = "700 25px Lexend, Arial, sans-serif";
+      g.font = `700 25px "${this.t.font}", Arial, sans-serif`;
       g.fillText(o.no, 0, chest * 100 + (name ? 38 : 32));
       g.restore();
 
@@ -747,12 +867,15 @@
       dot(-0.2, y + 0.02, 0.04, 0.055, o.skin);
       dot(0.2, y + 0.02, 0.04, 0.055, o.skin);
       dot(0, y, 0.2, 0.225, o.skin);
+      edge(g);
 
       if (!front) {
         g.fillStyle = o.hair;
         if (o.look === "girl") {
           dot(0, y - 0.03, 0.212, 0.215, o.hair);
+          edge(g);
           tail();
+          edge(g);
           dot(0, y - 0.1, 0.06, 0.04, "#ffd43b");
         } else if (o.look === "boy") {
           // Short all over, neat at the neck.
@@ -795,7 +918,17 @@
     }
   }
 
-  function limb(g, pts, width, colour) {
+  let INK = ""; // outline colour of the look being drawn, or none
+
+  function edge(g) {
+    if (!INK) return;
+    g.strokeStyle = INK;
+    g.lineWidth = 0.034;
+    g.stroke();
+  }
+
+  function limb(g, pts, width, colour, plain) {
+    if (INK && !plain) limb(g, pts, width + 0.06, INK, true);
     g.strokeStyle = colour;
     g.lineWidth = width;
     g.beginPath();
@@ -833,6 +966,24 @@
     for (let z = 16; z > -3; z -= 1.05) {
       for (let row = 4; row >= 0; row--) [-1, 1].forEach((s) => add(s * (9.9 + row * 1.05), 0.7 + row * 0.8, z + rnd() * 0.3));
     }
+    return out;
+  }
+
+  /* Two rows of buildings, far row first. */
+  function makeCity() {
+    let n = 11;
+    const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    const out = [];
+    [[34, 6, 6.5, "#8f3a5c"], [30, 3.6, 4, "#5b2850"]].forEach(([z, low, more, c], row) => {
+      for (let x = -90; x < 90; ) {
+        const w = 2.6 + rnd() * 3.2;
+        const h = low + rnd() * more;
+        const lit = [];
+        if (row) for (let a = 0.5; a < w - 0.6; a += 0.9) for (let b = 1.6; b < h - 0.4; b += 1.1) if (rnd() < 0.42) lit.push([a, b]);
+        out.push({ x, w, h, z, c, lit });
+        x += w;
+      }
+    });
     return out;
   }
 

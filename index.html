@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>No-Look Hoops</title>
-<meta name="claude:search" content="A basketball touch-typing game for children aged 8 to 10. The player enters a name, picks a player and types commentators' calls to dribble, pass, shoot threes and dunk, seen from behind the player on a bright court. An on-screen keyboard shows which finger to use, and a no-look mode hides it. Also: typing tutor, keyboard practice, learn to type without looking.">
+<meta name="claude:search" content="A basketball touch-typing game for children aged 8 to 10. The player enters a name, picks a player and types commentators' calls to dribble, pass, shoot threes and dunk, seen from behind the player. Three looks to choose from: a bright arena, a bold yellow club badge and a street court at sunset. An on-screen keyboard shows which finger to use, and a no-look mode hides it. Also: typing tutor, keyboard practice, learn to type without looking.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-screen="menu">
+<body data-screen="menu" data-look="arena">
 <main>
   <section id="stage" aria-label="Basketball court">
     <canvas id="court" role="img" aria-label="Your player, seen from behind, facing the hoop and five players from the other team"></canvas>
@@ -38,6 +38,10 @@
         <label><input type="radio" name="guide" value="hide"><span>No-look</span></label>
       </fieldset>
     </div>
+    <fieldset class="field pick">
+      <legend>Pick a look</legend>
+      <div id="looks"></div>
+    </fieldset>
     <fieldset class="field">
       <legend>Pick a quarter</legend>
       <div id="quarters"></div>

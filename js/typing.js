@@ -22,6 +22,18 @@
     return { key, finger, shift };
   }
 
+  /* How the finger moves from its home key, for looks that show hands and no keyboard. */
+  function reachFor(ch) {
+    const { key } = keyFor(ch);
+    if ("0123456789".includes(key)) return "reach to the number row";
+    if ("ty".includes(key)) return "reach up and in";
+    if ("gh".includes(key)) return "reach in";
+    if ("bn".includes(key)) return "reach down and in";
+    if ("qweruiop".includes(key)) return "reach up";
+    if ("zxcvm,./".includes(key)) return "reach down";
+    return "";
+  }
+
   /* Tidy what was typed in the name box. Keeps letters of any alphabet. */
   function cleanName(raw) {
     return String(raw || "")
@@ -145,7 +157,7 @@
     }
   }
 
-  const api = { FINGERS, keyFor, cleanName, typeableName, buildGame, Session };
+  const api = { FINGERS, keyFor, reachFor, cleanName, typeableName, buildGame, Session };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Typing = api;
 })(typeof window === "undefined" ? globalThis : window);
